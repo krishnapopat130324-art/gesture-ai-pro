@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Gesture AI Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #f5f7fa;
+            --card: white;
+            --text: #2d3436;
+            --text-light: #636e72;
+            --border: #dfe6e9;
+            --shadow: rgba(0,0,0,0.15);
+        }
+
+        body.dark {
+            --bg: #0f0c29;
+            --card: rgba(255,255,255,0.05);
+            --text: #fff;
+            --text-light: rgba(255,255,255,0.6);
+            --border: rgba(255,255,255,0.1);
+            --shadow: rgba(0,0,0,0.5);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: all 0.5s ease;
+        }
+
+        .container {
+            background: var(--card);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 30px;
+            max-width: 950px;
+            width: 100%;
+            box-shadow: 0 20px 60px var(--shadow);
+            border: 1px solid var(--border);
+            transition: all 0.5s ease;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+        .header h1 span {
+            background: linear-gradient(135deg, #6c5ce7, #0984e3, #00b894);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .header-actions button {
+            background: var(--border);
+            border: none;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            color: var(--text);
+            transition: all 0.3s;
+        }
+        .header-actions button:hover {
+            transform: scale(1.05);
+            background: rgba(0,184,148,0.2);
+        }
+        .subtitle {
+            text-align: center;
+            color: var(--text-light);
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+        }
+
+        /* Video + Info Side by Side */
+        .main-content {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .video-wrapper {
+            flex: 2;
+            min-width: 300px;
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #2d3436;
+            aspect-ratio: 16/9;
+            border: 3px solid var(--border);
+        }
+        .video-wrapper video {
+            width: 100%;
+            height: 100%;
+            display: block;
+            transform: scaleX(-1);
+        }
+        .video-wrapper canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ===== INFO PANEL (SIDE) ===== */
+        .info-panel {
+            flex: 1;
+            min-width: 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Gesture Display Box */
+        .gesture-box {
+            background: var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .gesture-box.active {
+            border-color: #4ade80;
+            background: rgba(74, 222, 128, 0.08);
+        }
+        .gesture-box .emoji {
+            font-size: 3.5rem;
+            display: block;
+        }
+        .gesture-box .text {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-top: 5px;
+        }
+        .gesture-box .sub {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-top: 3px;
+        }
+        .gesture-box .confidence-bar {
+            width: 100%;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        .gesture-box .confidence-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ade80, #00b894);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        /* Small Status */
+        .status-box {
+            background: var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .status-box .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+        .status-box .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #e17055;
+            display: inline-block;
+            transition: all 0.3s;
+        }
+        .status-box .dot.on {
+            background: #00b894;
+            box-shadow: 0 0 15px rgba(0,184,148,0.4);
+        }
+        .status-box .fps {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            font-family: monospace;
+        }
+
+        /* Stats */
+        .stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            background: var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+        }
+        .stats .stat {
+            font-size: 0.7rem;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .stats .stat .count {
+            font-weight: 700;
+            color: var(--text);
+            font-size: 0.8rem;
+        }
+        body.dark .stats .stat .count {
+            color: #fff;
+        }
+
+        /* Legend & History */
+        .bottom-section {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            flex: 2;
+        }
+        .legend span {
+            background: var(--border);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            color: var(--text-light);
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+            cursor: default;
+        }
+        .legend span.active {
+            border-color: #00b894;
+            color: #00b894;
+            font-weight: 600;
+        }
+
+        .history {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            flex: 1;
+            justify-content: flex-end;
+        }
+        .history .label {
+            font-size: 0.7rem;
+            color: var(--text-light);
+            margin-right: 5px;
+        }
+        .history .item {
+            width: 28px;
+            height: 28px;
+            background: var(--border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        .history .item.active {
+            border-color: #00b894;
+            background: rgba(0,184,148,0.2);
+        }
+
+        .loading {
+            text-align: center;
+            color: var(--text-light);
+            padding: 10px;
+            font-size: 0.9rem;
+        }
+        .loading .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--border);
+            border-top: 3px solid #0984e3;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #particleCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        @media (max-width: 700px) {
+            .container { padding: 15px; }
+            .header h1 { font-size: 1.5rem; }
+            .main-content { flex-direction: column; }
+            .video-wrapper { flex: 1; }
+            .info-panel { flex: 1; }
+            .header-actions button { font-size: 0.65rem; padding: 4px 10px; }
+            .stats .stat { font-size: 0.6rem; padding: 3px 10px; }
+            .gesture-box .emoji { font-size: 2.5rem; }
+            .gesture-box .text { font-size: 1.5rem; }
+            .history { justify-content: flex-start; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🤚 <span>Gesture AI Pro</span></h1>
+        <div class="header-actions">
+            <button id="themeBtn">🌙 Dark</button>
+            <button id="screenshotBtn">📸 Screenshot</button>
+            <button id="soundBtn">🔊 Sound On</button>
+            <button id="resetBtn">🔄 Reset Stats</button>
+        </div>
+    </div>
+    <p class="subtitle">Show your hand &amp; see the magic! 🎉</p>
+
+    <div class="main-content">
+        <!-- Video -->
+        <div class="video-wrapper">
+            <video id="webcam" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+            <canvas id="particleCanvas"></canvas>
+        </div>
+
+        <!-- Info Panel (Side) -->
+        <div class="info-panel">
+            <!-- Gesture Display -->
+            <div class="gesture-box" id="gestureBox">
+                <span class="emoji" id="gestureEmoji">🖐️</span>
+                <div class="text" id="gestureText">Waiting...</div>
+                <div class="sub" id="gestureSub">Show your hand</div>
+                <div class="confidence-bar">
+                    <div class="fill" id="confidenceFill"></div>
+                </div>
+            </div>
+
+            <!-- Status -->
+            <div class="status-box">
+                <div class="status">
+                    <span class="dot" id="statusDot"></span>
+                    <span id="statusText">Loading...</span>
+                </div>
+                <span class="fps" id="fpsText">FPS: --</span>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats" id="statsContainer">
+                <div class="stat">👋 Hello: <span class="count" id="countHello">0</span></div>
+                <div class="stat">🖐️ Palm: <span class="count" id="countPalm">0</span></div>
+                <div class="stat">👍 Thumbs: <span class="count" id="countThumbs">0</span></div>
+                <div class="stat">✌️ Peace: <span class="count" id="countPeace">0</span></div>
+                <div class="stat">✊ Fist: <span class="count" id="countFist">0</span></div>
+                <div class="stat">🎯 Total: <span class="count" id="countTotal">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Section -->
+    <div class="bottom-section">
+        <div class="legend">
+            <span data-gesture="Hello">👋 Hello</span>
+            <span data-gesture="Open Palm">🖐️ Palm</span>
+            <span data-gesture="Thumbs Up">👍 Thumbs</span>
+            <span data-gesture="Peace Sign">✌️ Peace</span>
+            <span data-gesture="Fist">✊ Fist</span>
+            <span data-gesture="Pointing">👆 Point</span>
+            <span data-gesture="Stop">✋ Stop</span>
+            <span data-gesture="OK Sign">👌 OK</span>
+        </div>
+        <div class="history">
+            <span class="label">History:</span>
+            <span class="item" id="h1">-</span>
+            <span class="item" id="h2">-</span>
+            <span class="item" id="h3">-</span>
+            <span class="item" id="h4">-</span>
+            <span class="item" id="h5">-</span>
+        </div>
+    </div>
+
+    <div class="loading" id="loadingMsg">
+        <span class="spinner"></span> Loading hand detection...
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+
+<script>
+const GESTURE_MESSAGES = {
+    'Hello': { text: 'HELLO', emoji: '👋', color: '#4facfe', voice: 'Hello' },
+    'Open Palm': { text: 'HELLO', emoji: '🖐️', color: '#4ade80', voice: 'Hello' },
+    'Thumbs Up': { text: 'GOOD JOB!', emoji: '👍', color: '#f093fb', voice: 'Good job' },
+    'Peace Sign': { text: 'PEACE!', emoji: '✌️', color: '#ffd93d', voice: 'Peace' },
+    'Fist': { text: 'POWER!', emoji: '✊', color: '#ff6b6b', voice: 'Power' },
+    'Pointing': { text: 'LOOK!', emoji: '👆', color: '#ff9f43', voice: 'Look' },
+    'Stop': { text: 'HALT!', emoji: '✋', color: '#ff4757', voice: 'Stop' },
+    'OK Sign': { text: 'OKAY!', emoji: '👌', color: '#00d2d3', voice: 'Okay' }
+};
+
+const video = document.getElementById('webcam');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const particleCanvas = document.getElementById('particleCanvas');
+const pCtx = particleCanvas.getContext('2d');
+
+const gestureBox = document.getElementById('gestureBox');
+const gestureEmoji = document.getElementById('gestureEmoji');
+const gestureText = document.getElementById('gestureText');
+const gestureSub = document.getElementById('gestureSub');
+const confidenceFill = document.getElementById('confidenceFill');
+
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const fpsText = document.getElementById('fpsText');
+const loadingMsg = document.getElementById('loadingMsg');
+
+let predictionHistory = [];
+const HISTORY_SIZE = 8;
+let gestureCounts = {};
+let soundEnabled = true;
+let historyItems = [];
+let totalCount = 0;
+
+function classifyGesture(landmarks) {
+    if (!landmarks || landmarks.length < 21) {
+        return { gesture: 'No hand', confidence: 0 };
+    }
+
+    const tips = [4, 8, 12, 16, 20];
+    const mcp = [2, 5, 9, 13, 17];
+    const fingers = [];
+
+    if (landmarks[4].x < landmarks[3].x) fingers.push(1);
+    else fingers.push(0);
+
+    for (let i = 1; i < 5; i++) {
+        if (landmarks[tips[i]].y < landmarks[mcp[i]].y) fingers.push(1);
+        else fingers.push(0);
+    }
+
+    const [thumb, index, middle, ring, pinky] = fingers;
+
+    if (thumb === 1 && index === 1 && middle === 1 && ring === 1 && pinky === 0) {
+        return { gesture: 'Hello', confidence: 0.9 };
+    }
+    if (thumb === 1 && index === 1 && middle === 1 && ring === 1 && pinky === 1) {
+        return { gesture: 'Open Palm', confidence: 0.95 };
+    }
+    if (thumb === 0 && index === 0 && middle === 0 && ring === 0 && pinky === 0) {
+        return { gesture: 'Fist', confidence: 0.9 };
+    }
+    if (thumb === 1 && index === 0 && middle === 0 && ring === 0 && pinky === 0) {
+        return { gesture: 'Thumbs Up', confidence: 0.85 };
+    }
+    if (thumb === 1 && index === 1 && middle === 0 && ring === 0 && pinky === 0) {
+        return { gesture: 'OK Sign', confidence: 0.8 };
+    }
+    if (thumb === 0 && index === 1 && middle === 1 && ring === 0 && pinky === 0) {
+        return { gesture: 'Peace Sign', confidence: 0.85 };
+    }
+    if (thumb === 0 && index === 1 && middle === 0 && ring === 0 && pinky === 0) {
+        return { gesture: 'Pointing', confidence: 0.8 };
+    }
+    if (thumb === 0 && index === 0 && middle === 0 && ring === 0 && pinky === 1) {
+        return { gesture: 'Stop', confidence: 0.7 };
+    }
+
+    return { gesture: 'No hand', confidence: 0.2 };
+}
+
+function smoothPrediction(newGesture) {
+    predictionHistory.push(newGesture);
+    if (predictionHistory.length > HISTORY_SIZE) predictionHistory.shift();
+
+    const counts = {};
+    for (const g of predictionHistory) {
+        if (g !== 'No hand') counts[g] = (counts[g] || 0) + 1;
+    }
+    if (Object.keys(counts).length === 0) return 'No hand';
+
+    let maxCount = 0, best = 'No hand';
+    for (const [gesture, count] of Object.entries(counts)) {
+        if (count > maxCount) { maxCount = count; best = gesture; }
+    }
+    return maxCount < 3 ? 'No hand' : best;
+}
+
+function speakText(text) {
+    if (!soundEnabled || !text) return;
+    if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+        utterance.volume = 1.0;
+        utterance.lang = 'en-US';
+        window.speechSynthesis.speak(utterance);
+    }
+}
+
+function playBeep() {
+    if (!soundEnabled) return;
+    try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        oscillator.frequency.value = 880;
+        oscillator.type = 'sine';
+        gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+        oscillator.start(audioCtx.currentTime);
+        oscillator.stop(audioCtx.currentTime + 0.15);
+    } catch (e) {}
+}
+
+// Particles
+let particles = [];
+class Particle {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 4;
+        this.vy = (Math.random() - 0.5) * 4;
+        this.size = Math.random() * 4 + 2;
+        this.life = 1;
+        this.decay = 0.008 + Math.random() * 0.01;
+        this.colors = ['#4facfe', '#4ade80', '#f093fb', '#ffd93d', '#ff6b6b'];
+        this.color = this.colors[Math.floor(Math.random() * this.colors.length)];
+    }
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vx *= 0.99;
+        this.vy *= 0.99;
+        this.life -= this.decay;
+        return this.life > 0;
+    }
+    draw(ctx) {
+        ctx.globalAlpha = this.life;
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size * this.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    }
+}
+
+function spawnParticles(x, y, count = 20) {
+    for (let i = 0; i < count; i++) {
+        particles.push(new Particle(x, y));
+    }
+}
+
+function drawParticles() {
+    pCtx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+    particles = particles.filter(p => p.update());
+    particles.forEach(p => p.draw(pCtx));
+    requestAnimationFrame(drawParticles);
+}
+
+function updateUI(gesture, confidence) {
+    const msg = GESTURE_MESSAGES[gesture];
+    const progress = Math.round(confidence * 100);
+
+    confidenceFill.style.width = progress + '%';
+
+    if (gesture !== 'No hand' && msg) {
+        gestureBox.className = 'gesture-box active';
+        gestureEmoji.textContent = msg.emoji;
+        gestureText.textContent = msg.text;
+        gestureText.style.color = msg.color;
+        gestureSub.textContent = `${gesture} • ${progress}% confidence`;
+
+        statusDot.className = 'dot on';
+        statusText.textContent = `Detected: ${gesture}`;
+
+        document.querySelectorAll('.legend span').forEach(el => {
+            el.classList.toggle('active', el.dataset.gesture === gesture);
+        });
+
+        historyItems.unshift(msg.emoji);
+        if (historyItems.length > 5) historyItems.pop();
+        for (let i = 0; i < 5; i++) {
+            const el = document.getElementById('h' + (i + 1));
+            el.textContent = historyItems[i] || '-';
+            el.className = 'item' + (historyItems[i] ? ' active' : '');
+        }
+
+        if (!gestureCounts[gesture]) gestureCounts[gesture] = 0;
+        gestureCounts[gesture]++;
+        totalCount++;
+        
+        const countMap = {
+            'Hello': 'countHello',
+            'Open Palm': 'countPalm',
+            'Thumbs Up': 'countThumbs',
+            'Peace Sign': 'countPeace',
+            'Fist': 'countFist'
+        };
+        if (countMap[gesture]) {
+            document.getElementById(countMap[gesture]).textContent = gestureCounts[gesture];
+        }
+        document.getElementById('countTotal').textContent = totalCount;
+
+        if (gestureCounts[gesture] % 3 === 0) {
+            playBeep();
+            speakText(msg.voice || msg.text);
+        }
+
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        spawnParticles(cx, cy, 8);
+
+    } else {
+        gestureBox.className = 'gesture-box';
+        gestureEmoji.textContent = '🖐️';
+        gestureText.textContent = 'Waiting...';
+        gestureText.style.color = 'var(--text)';
+        gestureSub.textContent = 'Show your hand';
+        confidenceFill.style.width = '0%';
+
+        statusDot.className = 'dot';
+        statusText.textContent = 'No hand detected';
+        document.querySelectorAll('.legend span').forEach(el => el.classList.remove('active'));
+    }
+}
+
+const hands = new Hands({
+    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+});
+
+hands.setOptions({
+    maxNumHands: 1,
+    modelComplexity: 1,
+    minDetectionConfidence: 0.7,
+    minTrackingConfidence: 0.6
+});
+
+hands.onResults((results) => {
+    if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        particleCanvas.width = canvas.width;
+        particleCanvas.height = canvas.height;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        const landmarks = results.multiHandLandmarks[0];
+
+        const connections = [
+            [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+            [0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],
+            [0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]
+        ];
+        for (const [i, j] of connections) {
+            const a = landmarks[i], b = landmarks[j];
+            ctx.beginPath();
+            ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
+            ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
+            ctx.strokeStyle = 'rgba(9, 132, 227, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = 'rgba(9, 132, 227, 0.3)';
+            ctx.shadowBlur = 10;
+            ctx.stroke();
+        }
+        ctx.shadowBlur = 0;
+
+        for (const lm of landmarks) {
+            const x = lm.x * canvas.width;
+            const y = lm.y * canvas.height;
+            const grad = ctx.createRadialGradient(x, y, 0, x, y, 15);
+            grad.addColorStop(0, 'rgba(0, 184, 148, 0.4)');
+            grad.addColorStop(1, 'rgba(0, 184, 148, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, y, 15, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(x, y, 5, 0, 2 * Math.PI);
+            ctx.fillStyle = '#00b894';
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+
+        const cx = landmarks[9].x * canvas.width;
+        const cy = landmarks[9].y * canvas.height;
+        if (Math.random() < 0.05) {
+            spawnParticles(cx, cy, 3);
+        }
+
+        const result = classifyGesture(landmarks);
+        const smoothed = smoothPrediction(result.gesture);
+        updateUI(smoothed, result.confidence);
+
+    } else {
+        updateUI('No hand', 0);
+    }
+
+    if (!window.frameCount) window.frameCount = 0;
+    if (!window.lastFpsUpdate) window.lastFpsUpdate = Date.now();
+    window.frameCount++;
+    if (Date.now() - window.lastFpsUpdate > 1000) {
+        fpsText.textContent = `FPS: ${window.frameCount}`;
+        window.frameCount = 0;
+        window.lastFpsUpdate = Date.now();
+    }
+});
+
+const camera = new Camera(video, {
+    onFrame: async () => await hands.send({ image: video }),
+    width: 640,
+    height: 480
+});
+
+camera.start().then(() => {
+    loadingMsg.style.display = 'none';
+    statusDot.className = 'dot on';
+    statusText.textContent = 'Camera on';
+}).catch((err) => {
+    loadingMsg.innerHTML = '❌ Camera error: ' + err.message;
+    statusText.textContent = 'Camera error';
+});
+
+drawParticles();
+
+let darkMode = false;
+document.getElementById('themeBtn').addEventListener('click', () => {
+    darkMode = !darkMode;
+    document.body.classList.toggle('dark', darkMode);
+    document.getElementById('themeBtn').textContent = darkMode ? '☀️ Light' : '🌙 Dark';
+});
+
+document.getElementById('screenshotBtn').addEventListener('click', () => {
+    const wrapper = document.querySelector('.video-wrapper');
+    const rect = wrapper.getBoundingClientRect();
+    const canvas = document.createElement('canvas');
+    canvas.width = rect.width * 2;
+    canvas.height = rect.height * 2;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
+    ctx.drawImage(video, 0, 0, rect.width, rect.height);
+    const link = document.createElement('a');
+    link.download = 'gesture-screenshot.png';
+    link.href = canvas.toDataURL();
+    link.click();
+});
+
+document.getElementById('soundBtn').addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 Sound On' : '🔇 Sound Off';
+    if (soundEnabled) speakText('Sound on');
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+    gestureCounts = {};
+    totalCount = 0;
+    document.querySelectorAll('.stats .count').forEach(el => el.textContent = '0');
+    historyItems = [];
+    for (let i = 0; i < 5; i++) {
+        document.getElementById('h' + (i + 1)).textContent = '-';
+        document.getElementById('h' + (i + 1)).className = 'item';
+    }
+});
+
+if (window.speechSynthesis) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+    };
+}
+
+console.log('🚀 Gesture AI Pro ready!');
+</script>
+
+</body>
+</html>
